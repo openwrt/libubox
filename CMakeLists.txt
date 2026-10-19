@@ -35,6 +35,15 @@ IF(NOT HAVE_GETTIME OR NOT HAVE_SHM)
 	ENDIF()
 ENDIF()
 
+CONFIGURE_FILE(
+    ubox.pc.in
+    ubox.pc
+    @ONLY
+)
+
+INSTALL(FILES ubox.pc
+	DESTINATION lib/pkgconfig
+)
 FILE(GLOB headers *.h)
 LIST(FILTER headers EXCLUDE REGEX "-priv.h$" )
 INSTALL(FILES ${headers}

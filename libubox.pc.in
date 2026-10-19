@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: libubox
+Description: OpenWrt basic utility library
+Requires:
+Version:
+Libs: -L${libdir} -lubox
+Cflags: -I${includedir}
