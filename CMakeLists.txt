@@ -36,12 +36,12 @@ IF(NOT HAVE_GETTIME OR NOT HAVE_SHM)
 ENDIF()
 
 CONFIGURE_FILE(
-    ubox.pc.in
-    ubox.pc
+    libubox.pc.in
+    libubox.pc
     @ONLY
 )
 
-INSTALL(FILES ubox.pc
+INSTALL(FILES libubox.pc
 	DESTINATION lib/pkgconfig
 )
 FILE(GLOB headers *.h)
