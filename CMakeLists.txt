@@ -41,7 +41,7 @@ CONFIGURE_FILE(
     @ONLY
 )
 
-INSTALL(FILES libubox.pc
+INSTALL(FILES ${CMAKE_CURRENT_BINARY_DIR}/libubox.pc
 	DESTINATION lib/pkgconfig
 )
 FILE(GLOB headers *.h)
