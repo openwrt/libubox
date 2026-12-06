@@ -76,11 +76,13 @@ static int uloop_fetch_events(int timeout)
 	for (n = 0; n < nfds; ++n) {
 		struct uloop_fd_event *cur = &cur_fds[n];
 		struct uloop_fd *u = events[n].data.ptr;
-		unsigned int ev = 0;
+		unsigned int ev = 0, flags;
 
 		cur->fd = u;
 		if (!u)
 			continue;
+
+		flags = u->flags;
 
 		if (events[n].events & (EPOLLERR|EPOLLHUP)) {
 			u->error = true;
@@ -96,7 +98,13 @@ static int uloop_fetch_events(int timeout)
 		if(events[n].events & EPOLLRDHUP)
 			u->eof = true;
 
-		if(events[n].events & EPOLLIN)
+		/*
+		 * A hang-up with nothing left to read comes without EPOLLIN.
+		 * Report it as readable to a reader, as kqueue does with
+		 * EV_EOF, so that its read() returns the end of the stream.
+		 */
+		if ((events[n].events & EPOLLIN) ||
+		    ((events[n].events & EPOLLHUP) && (flags & ULOOP_READ)))
 			ev |= ULOOP_READ;
 
 		if(events[n].events & EPOLLOUT)
