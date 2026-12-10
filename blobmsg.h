@@ -381,17 +381,32 @@ int blobmsg_vprintf(struct blob_buf *buf, const char *name, const char *format, 
 int blobmsg_printf(struct blob_buf *buf, const char *name, const char *format, ...)
      __attribute__((format(printf, 3, 4)));
 
+static inline bool blobmsg_iter_valid(const struct blob_attr *attr, size_t rem)
+{
+	return blob_is_extended(attr) &&
+	       blobmsg_check_attr_len(attr, false, rem);
+}
+
+/*
+ * The blobmsg iterators only visit well-formed blobmsg attributes, so that
+ * their name and data can be accessed safely. Anything else is skipped.
+ * Nested tables and arrays are not validated recursively; iterate them with
+ * these macros as well. Use blobmsg_check_array() to reject malformed input
+ * instead of skipping parts of it.
+ */
 #define blobmsg_for_each_attr(pos, attr, rem) \
 	for (rem = attr ? blobmsg_data_len(attr) : 0, \
 	     pos = (struct blob_attr *) (attr ? blobmsg_data(attr) : NULL); \
 	     rem >= sizeof(struct blob_attr) && (blob_pad_len(pos) <= rem) && \
-	     (blob_pad_len(pos) >= sizeof(struct blob_attr)); \
-	     rem -= blob_pad_len(pos), pos = blob_next(pos))
+	     (blob_raw_len(pos) >= sizeof(struct blob_attr)); \
+	     rem -= blob_pad_len(pos), pos = blob_next(pos)) \
+		if (!blobmsg_iter_valid(pos, rem)) {} else
 
 #define __blobmsg_for_each_attr(pos, attr, rem) \
 	for (pos = (struct blob_attr *) (attr ? blobmsg_data(attr) : NULL); \
 	     rem >= sizeof(struct blob_attr) && (blob_pad_len(pos) <= rem) && \
-	     (blob_pad_len(pos) >= sizeof(struct blob_attr)); \
-	     rem -= blob_pad_len(pos), pos = blob_next(pos))
+	     (blob_raw_len(pos) >= sizeof(struct blob_attr)); \
+	     rem -= blob_pad_len(pos), pos = blob_next(pos)) \
+		if (!blobmsg_iter_valid(pos, rem)) {} else
 
 #endif
