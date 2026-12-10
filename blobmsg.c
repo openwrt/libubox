@@ -125,7 +125,8 @@ int blobmsg_check_array_len(const struct blob_attr *attr, int type,
 		return -1;
 	}
 
-	blobmsg_for_each_attr(cur, attr, rem) {
+	rem = blobmsg_data_len(attr);
+	__blob_for_each_attr(cur, blobmsg_data(attr), rem) {
 		if (type != BLOBMSG_TYPE_UNSPEC && blobmsg_type(cur) != type)
 			return -1;
 

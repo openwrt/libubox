@@ -26,7 +26,7 @@ check(const char *desc, uint32_t id_len, const char *payload, size_t len)
 {
 	static const struct blobmsg_policy policy = { "a", BLOBMSG_TYPE_UNSPEC };
 	struct blob_attr *table, *cur, *tb;
-	int blob_count = 0;
+	int blob_count = 0, blobmsg_count = 0;
 	size_t rem;
 
 	table = table_with(id_len, payload, len);
@@ -35,8 +35,11 @@ check(const char *desc, uint32_t id_len, const char *payload, size_t len)
 	__blob_for_each_attr(cur, blobmsg_data(table), rem)
 		blob_count++;
 
-	printf("%s: blob=%d check_array=%d parse=%d parse_array=%d\n",
-	       desc, blob_count,
+	blobmsg_for_each_attr(cur, table, rem)
+		blobmsg_count++;
+
+	printf("%s: blob=%d blobmsg=%d check_array=%d parse=%d parse_array=%d\n",
+	       desc, blob_count, blobmsg_count,
 	       blobmsg_check_array(table, BLOBMSG_TYPE_UNSPEC),
 	       blobmsg_parse(&policy, 1, &tb, blobmsg_data(table),
 			     blobmsg_data_len(table)),
@@ -48,6 +51,18 @@ int main(void)
 {
 	check("length 1", BLOB_ATTR_EXTENDED | 1, "", 0);
 	check("length 3", BLOB_ATTR_EXTENDED | 3, "", 0);
+
+	check("valid", BLOB_ATTR_EXTENDED | (BLOBMSG_TYPE_STRING << 24) | 10,
+	      "\0\1a\0x", 6);
+	check("not extended", (BLOBMSG_TYPE_STRING << 24) | 6, "x", 2);
+	check("name too long", BLOB_ATTR_EXTENDED | (BLOBMSG_TYPE_STRING << 24) | 8,
+	      "\0\144aa", 4);
+	check("unterminated string",
+	      BLOB_ATTR_EXTENDED | (BLOBMSG_TYPE_STRING << 24) | 10,
+	      "\0\1a\0xx", 6);
+	check("short integer",
+	      BLOB_ATTR_EXTENDED | (BLOBMSG_TYPE_INT32 << 24) | 10,
+	      "\0\1a\0xx", 6);
 
 	blob_buf_free(&buf);
 
