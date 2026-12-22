@@ -183,11 +183,11 @@ int blobmsg_parse(const struct blobmsg_policy *policy, int policy_len,
 	uint16_t *pslen;
 	int i;
 
+	if (policy_len < 0 || policy_len > BLOBMSG_PARSE_MAX_POLICY)
+		return -ENOMEM;
 	memset(tb, 0, policy_len * sizeof(*tb));
 	if (!data || !len)
 		return -EINVAL;
-	if (policy_len < 0 || policy_len > BLOBMSG_PARSE_MAX_POLICY)
-		return -ENOMEM;
 	pslen = alloca(policy_len * sizeof(*pslen));
 	for (i = 0; i < policy_len; i++) {
 		if (!policy[i].name)

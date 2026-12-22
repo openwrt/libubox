@@ -523,6 +523,8 @@ int ustream_vprintf(struct ustream *s, const char *format, va_list arg)
 		va_copy(arg2, arg);
 		maxlen = vsnprintf(buf, MAX_STACK_BUFLEN, format, arg2);
 		va_end(arg2);
+		if (maxlen < 0)
+			return 0;
 		if (maxlen < MAX_STACK_BUFLEN) {
 			wr = s->write(s, buf, maxlen, false);
 			if (wr < 0) {
@@ -557,6 +559,8 @@ int ustream_vprintf(struct ustream *s, const char *format, va_list arg)
 	va_copy(arg2, arg);
 	maxlen = vsnprintf(buf, buflen, format, arg2);
 	va_end(arg2);
+	if (maxlen < 0)
+		return 0;
 
 	wr = maxlen;
 	if (wr >= buflen)

@@ -215,7 +215,7 @@ blob_check_type(const void *ptr, unsigned int len, int type)
 {
 	const char *data = ptr;
 
-	if (type >= BLOB_ATTR_LAST)
+	if (type < 0 || type >= BLOB_ATTR_LAST)
 		return false;
 
 	if (type >= BLOB_ATTR_INT8 && type <= BLOB_ATTR_INT64) {
