@@ -27,6 +27,15 @@ static const int blob_type[__BLOBMSG_TYPE_LAST] = {
 	[BLOBMSG_TYPE_UNSPEC] = BLOB_ATTR_BINARY,
 };
 
+static bool blobmsg_attr_truncated(const struct blob_attr *attr, size_t rem)
+{
+	if (rem < sizeof(struct blob_attr))
+		return false;
+
+	return blob_raw_len(attr) > 0 &&
+	       blob_raw_len(attr) < sizeof(struct blob_attr);
+}
+
 bool blobmsg_check_attr(const struct blob_attr *attr, bool name)
 {
 	return blobmsg_check_attr_len(attr, name, blob_raw_len(attr));
@@ -116,7 +125,8 @@ int blobmsg_check_array_len(const struct blob_attr *attr, int type,
 		return -1;
 	}
 
-	blobmsg_for_each_attr(cur, attr, rem) {
+	rem = blobmsg_data_len(attr);
+	__blob_for_each_attr(cur, blobmsg_data(attr), rem) {
 		if (type != BLOBMSG_TYPE_UNSPEC && blobmsg_type(cur) != type)
 			return -1;
 
@@ -125,6 +135,9 @@ int blobmsg_check_array_len(const struct blob_attr *attr, int type,
 
 		size++;
 	}
+
+	if (blobmsg_attr_truncated(cur, rem))
+		return -1;
 
 	return size;
 }
@@ -161,6 +174,9 @@ int blobmsg_parse_array(const struct blobmsg_policy *policy, int policy_len,
 		if (i == policy_len)
 			break;
 	}
+
+	if (blobmsg_attr_truncated(attr, len))
+		return -1;
 
 	return 0;
 }
@@ -232,6 +248,9 @@ int blobmsg_parse(const struct blobmsg_policy *policy, int policy_len,
 			tb[i] = attr;
 		}
 	}
+
+	if (blobmsg_attr_truncated(attr, len))
+		return -1;
 
 	return 0;
 }
