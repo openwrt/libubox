@@ -140,58 +140,41 @@ int b64_encode(const void *_src, size_t srclength,
 	       void *dest, size_t targsize)
 {
 	const unsigned char *src = _src;
-	char *target = dest;
-	size_t datalength = 0;
-	u_char input[3] = {0};
-	u_char output[4];
-	size_t i;
+	char *out = dest;
 
 	assert(dest && targsize > 0);
 
-	while (2 < srclength) {
-		input[0] = *src++;
-		input[1] = *src++;
-		input[2] = *src++;
-		srclength -= 3;
-
-		output[0] = input[0] >> 2;
-		output[1] = ((input[0] & 0x03) << 4) + (input[1] >> 4);
-		output[2] = ((input[1] & 0x0f) << 2) + (input[2] >> 6);
-		output[3] = input[2] & 0x3f;
-
-		if (datalength + 4 > targsize)
-			return (-1);
-		target[datalength++] = Base64[output[0]];
-		target[datalength++] = Base64[output[1]];
-		target[datalength++] = Base64[output[2]];
-		target[datalength++] = Base64[output[3]];
-	}
-
-	/* Now we worry about padding. */
-	if (0 != srclength) {
-		/* Get what's left. */
-		input[0] = input[1] = input[2] = '\0';
-		for (i = 0; i < srclength; i++)
-			input[i] = *src++;
-
-		output[0] = input[0] >> 2;
-		output[1] = ((input[0] & 0x03) << 4) + (input[1] >> 4);
-		output[2] = ((input[1] & 0x0f) << 2) + (input[2] >> 6);
-
-		if (datalength + 4 > targsize)
-			return (-1);
-		target[datalength++] = Base64[output[0]];
-		target[datalength++] = Base64[output[1]];
-		if (srclength == 1)
-			target[datalength++] = Pad64;
-		else
-			target[datalength++] = Base64[output[2]];
-		target[datalength++] = Pad64;
-	}
-	if (datalength >= targsize)
+	if ((targsize - 1) / 4 < (srclength + 2) / 3)
 		return (-1);
-	target[datalength] = '\0';	/* Returned value doesn't count \0. */
-	return (datalength);
+
+	if (srclength >= 3) {
+		const unsigned char *end = src + srclength - 2;
+		do {
+			uint32_t v = ((uint32_t)src[0] << 16) |
+				     ((uint32_t)src[1] << 8) | src[2];
+			src += 3;
+
+			out[0] = Base64[(v >> 18) & 0x3f];
+			out[1] = Base64[(v >> 12) & 0x3f];
+			out[2] = Base64[(v >> 6) & 0x3f];
+			out[3] = Base64[v & 0x3f];
+			out += 4;
+		} while (src < end);
+		srclength = (end + 2) - src;
+	}
+
+	if (srclength > 0) {
+		u_char i0 = src[0];
+		u_char i1 = srclength > 1 ? src[1] : 0;
+
+		*out++ = Base64[i0 >> 2];
+		*out++ = Base64[((i0 & 0x03) << 4) | (i1 >> 4)];
+		*out++ = srclength > 1 ? Base64[(i1 & 0x0f) << 2] : Pad64;
+		*out++ = Pad64;
+	}
+
+	*out = '\0';	/* Returned value doesn't count \0. */
+	return (out - (char *)dest);
 }
 
 /* skips all whitespace anywhere.
@@ -200,6 +183,21 @@ int b64_encode(const void *_src, size_t srclength,
    it returns the number of data bytes stored at the target, or -1 on error.
  */
 
+static inline int b64_val(int ch)
+{
+	if ((unsigned)(ch - 'A') < 26)
+		return ch - 'A';
+	if ((unsigned)(ch - 'a') < 26)
+		return ch - 'a' + 26;
+	if ((unsigned)(ch - '0') < 10)
+		return ch - '0' + 52;
+	if (ch == '+')
+		return 62;
+	if (ch == '/')
+		return 63;
+	return -1;
+}
+
 int b64_decode(const void *_src, void *dest, size_t targsize)
 {
 	const char *src = _src;
@@ -207,12 +205,32 @@ int b64_decode(const void *_src, void *dest, size_t targsize)
 	int state, ch;
 	size_t tarindex;
 	u_char nextbyte;
-	char *pos;
 
 	state = 0;
 	tarindex = 0;
 
 	assert(dest && targsize > 0);
+
+	if (targsize >= 3) {
+		unsigned char *out = target;
+		unsigned char *end = target + targsize - 2;
+		while (out < end) {
+			int v0 = b64_val((unsigned char)src[0]);
+			int v1 = b64_val((unsigned char)src[1]);
+			int v2 = b64_val((unsigned char)src[2]);
+			int v3 = b64_val((unsigned char)src[3]);
+			if ((v0 | v1 | v2 | v3) < 0)
+				break;
+			uint32_t v = ((uint32_t)v0 << 18) | ((uint32_t)v1 << 12) |
+				     ((uint32_t)v2 << 6) | (uint32_t)v3;
+			out[0] = v >> 16;
+			out[1] = v >> 8;
+			out[2] = v;
+			out += 3;
+			src += 4;
+		}
+		tarindex = out - target;
+	}
 
 	while ((ch = (unsigned char)*src++) != '\0') {
 		if (isspace(ch))	/* Skip whitespace anywhere. */
@@ -221,54 +239,37 @@ int b64_decode(const void *_src, void *dest, size_t targsize)
 		if (ch == Pad64)
 			break;
 
-		pos = strchr(Base64, ch);
-		if (pos == 0)		/* A non-base64 character. */
+		int val = b64_val(ch);
+		if (val < 0)		/* A non-base64 character. */
 			return (-1);
 
+		if (tarindex >= targsize)
+			return (-1);
 		switch (state) {
 		case 0:
-			if (target) {
-				if (tarindex >= targsize)
-					return (-1);
-				target[tarindex] = (pos - Base64) << 2;
-			}
+			target[tarindex] = val << 2;
 			state = 1;
 			break;
 		case 1:
-			if (target) {
-				if (tarindex >= targsize)
-					return (-1);
-				target[tarindex]   |=  (pos - Base64) >> 4;
-				nextbyte = ((pos - Base64) & 0x0f) << 4;
-				if (tarindex + 1 < targsize)
-					target[tarindex+1] = nextbyte;
-				else if (nextbyte)
-					return (-1);
-			}
-			tarindex++;
+			target[tarindex++] |= val >> 4;
+			nextbyte = (val & 0x0f) << 4;
+			if (tarindex < targsize)
+				target[tarindex] = nextbyte;
+			else if (nextbyte)
+				return (-1);
 			state = 2;
 			break;
 		case 2:
-			if (target) {
-				if (tarindex >= targsize)
-					return (-1);
-				target[tarindex]   |=  (pos - Base64) >> 2;
-				nextbyte = ((pos - Base64) & 0x03) << 6;
-				if (tarindex + 1 < targsize)
-					target[tarindex+1] = nextbyte;
-				else if (nextbyte)
-					return (-1);
-			}
-			tarindex++;
+			target[tarindex++] |= val >> 2;
+			nextbyte = (val & 0x03) << 6;
+			if (tarindex < targsize)
+				target[tarindex] = nextbyte;
+			else if (nextbyte)
+				return (-1);
 			state = 3;
 			break;
 		case 3:
-			if (target) {
-				if (tarindex >= targsize)
-					return (-1);
-				target[tarindex] |= (pos - Base64);
-			}
-			tarindex++;
+			target[tarindex++] |= val;
 			state = 0;
 			break;
 		}
