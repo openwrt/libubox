@@ -41,9 +41,6 @@
 #ifndef _AVL_H
 #define _AVL_H
 
-#include <stddef.h>
-#include <stdbool.h>
-
 #include "list.h"
 
 /* Support for OLSR.org linker symbol export */

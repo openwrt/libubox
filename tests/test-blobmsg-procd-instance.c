@@ -1,10 +1,8 @@
 #include <stdio.h>
-#include <stdint.h>
 #include <stddef.h>
 #include <libgen.h>
 
 #include "blobmsg.h"
-#include "utils.h"
 
 enum {
 	INSTANCE_ATTR_COMMAND,

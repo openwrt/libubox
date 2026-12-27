@@ -14,6 +14,8 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include <limits.h>
+#include <errno.h>
+#include <stdio.h>
 
 #include "blobmsg.h"
 

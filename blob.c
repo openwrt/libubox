@@ -17,6 +17,7 @@
  */
 
 #include <limits.h>
+#include <errno.h>
 
 #include "blob.h"
 

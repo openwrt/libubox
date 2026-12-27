@@ -18,7 +18,6 @@
 
 struct json_object;
 
-#include <stdbool.h>
 #include "blobmsg.h"
 
 bool blobmsg_add_object(struct blob_buf *b, struct json_object *obj);

@@ -19,12 +19,8 @@
 #ifndef _BLOB_H__
 #define _BLOB_H__
 
-#include <stdbool.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <string.h>
-#include <stdio.h>
-#include <errno.h>
 
 #include "utils.h"
 

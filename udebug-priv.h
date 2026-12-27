@@ -19,7 +19,6 @@
 #define __UDEBUG_UTIL_H
 
 #include "blobmsg.h"
-#include "udebug.h"
 #include "udebug-proto.h"
 
 #define UDEBUG_TIMEOUT	1000

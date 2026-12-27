@@ -17,9 +17,9 @@
  */
 
 #include "ulog.h"
+#include "udebug.h"
 
 #include <stdio.h>
-#include <stdarg.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>

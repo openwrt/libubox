@@ -18,7 +18,6 @@
 #ifndef __LIBUBOX_KVLIST_H
 #define __LIBUBOX_KVLIST_H
 
-#include "avl-cmp.h"
 #include "avl.h"
 
 struct kvlist {

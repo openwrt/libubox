@@ -1,10 +1,8 @@
 #include <stdio.h>
 #include <float.h>
 #include <limits.h>
-#include <stdint.h>
 #include <inttypes.h>
 
-#include "blobmsg.h"
 #include "blobmsg_json.h"
 
 static const char *indent_str = "\t\t\t\t\t\t\t\t\t\t\t\t\t";

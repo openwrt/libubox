@@ -8,7 +8,6 @@
 #include <unistd.h>
 
 #include "ustream.h"
-#include "uloop.h"
 #include "usock.h"
 
 static struct uloop_fd server;

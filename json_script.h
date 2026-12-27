@@ -17,9 +17,7 @@
 #define __JSON_SCRIPT_H
 
 #include "avl.h"
-#include "blob.h"
 #include "blobmsg.h"
-#include "utils.h"
 
 struct json_script_file;
 

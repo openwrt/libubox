@@ -19,9 +19,7 @@
 #ifndef __LIBUBOX_UTILS_H
 #define __LIBUBOX_UTILS_H
 
-#include <sys/stat.h>
 #include <sys/types.h>
-#include <sys/time.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <unistd.h>
