@@ -23,10 +23,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <inttypes.h>
-#include "list.h"
-
 #include "avl.h"
-#include "blob.h"
 #include "blobmsg_json.h"
 
 #define MAX_VARLEN	256

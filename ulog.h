@@ -21,7 +21,7 @@
 
 #include <syslog.h>
 
-#include "udebug.h"
+struct udebug_buf;
 
 enum {
 	ULOG_KMSG   = (1 << 0),

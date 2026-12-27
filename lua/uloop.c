@@ -23,7 +23,6 @@
 #include <lauxlib.h>
 
 #include "../uloop.h"
-#include "../list.h"
 
 struct lua_uloop_fd {
 	struct uloop_fd fd;

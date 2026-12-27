@@ -53,7 +53,6 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "utils.h"
 #include "md5.h"
 
 /*

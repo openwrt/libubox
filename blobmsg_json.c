@@ -14,7 +14,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include <inttypes.h>
-#include "blobmsg.h"
+#include <stdio.h>
 #include "blobmsg_json.h"
 
 #include <json.h>

@@ -7,11 +7,9 @@
  */
 
 #include <stdio.h>
-#include <stdint.h>
 #include <stddef.h>
 #include <libgen.h>
 
-#include "blob.h"
 #include "list.h"
 #include "blobmsg_json.h"
 

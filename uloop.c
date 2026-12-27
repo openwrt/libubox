@@ -15,19 +15,12 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-#include <sys/time.h>
-#include <sys/types.h>
-
 #include <unistd.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
-#include <poll.h>
 #include <string.h>
 #include <fcntl.h>
-#include <stdbool.h>
 #include <limits.h>
-#include <signal.h>
 
 #include "uloop.h"
 #include "utils.h"

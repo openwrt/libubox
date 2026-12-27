@@ -16,17 +16,13 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #define _GNU_SOURCE
-#include <sys/types.h>
 #include <sys/mman.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
-#include <unistd.h>
-#include <string.h>
-#include <stdio.h>
+#include <sys/socket.h>
 #include <fcntl.h>
 #include <errno.h>
 #include <poll.h>
-#include <time.h>
+#include <stdio.h>
 #include "udebug-priv.h"
 #include "usock.h"
 

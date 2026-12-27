@@ -25,9 +25,7 @@
 #ifndef __LIBUBOX_SAFE_LIST_H
 #define __LIBUBOX_SAFE_LIST_H
 
-#include <stdbool.h>
 #include "list.h"
-#include "utils.h"
 
 struct safe_list;
 struct safe_list_iterator;

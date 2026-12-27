@@ -40,13 +40,9 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h>
-#include <time.h>
-#include <string.h>
 
 #include "avl.h"
 #include "assert.h"
-#include "list.h"
 
 /**
  * internal type save inline function to calculate the maximum of

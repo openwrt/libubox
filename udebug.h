@@ -18,11 +18,8 @@
 #ifndef __UDEBUG_RINGBUF_H
 #define __UDEBUG_RINGBUF_H
 
-#include <sys/types.h>
-#include <stdint.h>
 #include <stdarg.h>
 
-#include "list.h"
 #include "uloop.h"
 #include "avl.h"
 
