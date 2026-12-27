@@ -55,29 +55,20 @@ static const char *ulog_default_ident(void)
 static void ulog_defaults(void)
 {
 	char *env;
+	bool preinit, tty;
 
 	if (_ulog_initialized)
 		return;
 
 	env = getenv("PREINIT");
+	preinit = env && !strcmp(env, "1");
+	tty = !preinit && isatty(1);
 
-	if (_ulog_channels < 0) {
-		if (env && !strcmp(env, "1"))
-			_ulog_channels = ULOG_KMSG;
-		else if (isatty(1))
-			_ulog_channels = ULOG_STDIO;
-		else
-			_ulog_channels = ULOG_SYSLOG;
-	}
+	if (_ulog_channels < 0)
+		_ulog_channels = preinit ? ULOG_KMSG : (tty ? ULOG_STDIO : ULOG_SYSLOG);
 
-	if (_ulog_facility < 0) {
-		if (env && !strcmp(env, "1"))
-			_ulog_facility = LOG_DAEMON;
-		else if (isatty(1))
-			_ulog_facility = LOG_USER;
-		else
-			_ulog_facility = LOG_DAEMON;
-	}
+	if (_ulog_facility < 0)
+		_ulog_facility = tty ? LOG_USER : LOG_DAEMON;
 
 	if (_ulog_ident == NULL && _ulog_channels != ULOG_STDIO)
 		_ulog_ident = ulog_default_ident();
@@ -88,18 +79,25 @@ static void ulog_defaults(void)
 	_ulog_initialized = 1;
 }
 
+__attribute__((format(printf, 3, 0)))
+static void ulog_print(FILE *out, int priority, const char *fmt, va_list ap)
+{
+	if (priority >= 0)
+		fprintf(out, "<%u>", priority);
+
+	if (_ulog_ident)
+		fprintf(out, "%s: ", _ulog_ident);
+
+	vfprintf(out, fmt, ap);
+}
+
 __attribute__((format(printf, 2, 0)))
 static void ulog_kmsg(int priority, const char *fmt, va_list ap)
 {
 	FILE *kmsg;
 
 	if ((kmsg = fopen("/dev/kmsg", "r+")) != NULL) {
-		fprintf(kmsg, "<%u>", priority);
-
-		if (_ulog_ident)
-			fprintf(kmsg, "%s: ", _ulog_ident);
-
-		vfprintf(kmsg, fmt, ap);
+		ulog_print(kmsg, priority, fmt, ap);
 		fclose(kmsg);
 	}
 }
@@ -107,12 +105,7 @@ static void ulog_kmsg(int priority, const char *fmt, va_list ap)
 __attribute__((format(printf, 2, 0)))
 static void ulog_stdio(int priority, const char *fmt, va_list ap)
 {
-	FILE *out = stderr;
-
-	if (_ulog_ident)
-		fprintf(out, "%s: ", _ulog_ident);
-
-	vfprintf(out, fmt, ap);
+	ulog_print(stderr, -1, fmt, ap);
 }
 
 __attribute__((format(printf, 2, 0)))

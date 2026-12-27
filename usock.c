@@ -112,11 +112,35 @@ usock_inet_notimeout(int type, struct addrinfo *result, void *addr)
 	return -1;
 }
 
+static void usock_set_deadline(struct timespec *ts, int timeout)
+{
+	clock_gettime(CLOCK_MONOTONIC, ts);
+	ts->tv_nsec += (timeout % 1000) * 1000000;
+	if (ts->tv_nsec >= 1000000000) {
+		ts->tv_sec++;
+		ts->tv_nsec -= 1000000000;
+	}
+	ts->tv_sec += timeout / 1000;
+}
+
+static int usock_timeout_remaining(const struct timespec *deadline)
+{
+	struct timespec cur;
+	int64_t msec;
+
+	clock_gettime(CLOCK_MONOTONIC, &cur);
+	msec = ((int64_t)deadline->tv_sec - (int64_t)cur.tv_sec) * 1000;
+	msec += (deadline->tv_nsec - cur.tv_nsec) / 1000000;
+
+	if (msec > INT_MAX)
+		return INT_MAX;
+
+	return msec > 0 ? (int)msec : 0;
+}
+
 static int poll_restart(struct pollfd *fds, int nfds, int timeout)
 {
-	struct timespec ts, cur;
-	int64_t remaining;
-	int msec = timeout % 1000;
+	struct timespec ts;
 	int ret;
 
 	if (timeout < 0) {
@@ -126,26 +150,16 @@ static int poll_restart(struct pollfd *fds, int nfds, int timeout)
 		return ret;
 	}
 
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-
-	ts.tv_nsec += msec * 1000000;
-	if (ts.tv_nsec >= 1000000000) {
-		ts.tv_sec++;
-		ts.tv_nsec -= 1000000000;
-	}
-	ts.tv_sec += timeout / 1000;
+	usock_set_deadline(&ts, timeout);
 
 	while (1) {
 		ret = poll(fds, nfds, timeout);
 		if (ret >= 0 || (errno != EINTR && errno != EAGAIN))
 			return ret;
 
-		clock_gettime(CLOCK_MONOTONIC, &cur);
-		remaining = ((int64_t)ts.tv_sec - (int64_t)cur.tv_sec) * 1000;
-		remaining += (ts.tv_nsec - cur.tv_nsec) / 1000000;
-		if (remaining <= 0)
+		timeout = usock_timeout_remaining(&ts);
+		if (timeout <= 0)
 			return 0;
-		timeout = remaining > INT_MAX ? INT_MAX : (int)remaining;
 	}
 }
 
@@ -160,19 +174,29 @@ static int usock_check_connect(int fd)
 	return err ? -1 : 0;
 }
 
-static int usock_timeout_remaining(struct timespec *deadline)
+static int usock_poll_connect(struct pollfd *pfds, struct addrinfo **pfd_ai,
+			      int *n_active, int delay, struct addrinfo **rp_out)
 {
-	struct timespec cur;
-	int64_t msec;
+	int j;
 
-	clock_gettime(CLOCK_MONOTONIC, &cur);
-	msec = ((int64_t)deadline->tv_sec - (int64_t)cur.tv_sec) * 1000;
-	msec += (deadline->tv_nsec - cur.tv_nsec) / 1000000;
+	poll_restart(pfds, *n_active, delay);
 
-	if (msec > INT_MAX)
-		return INT_MAX;
+	for (j = *n_active - 1; j >= 0; j--) {
+		if (!(pfds[j].revents & POLLOUT))
+			continue;
 
-	return msec > 0 ? (int)msec : 0;
+		if (usock_check_connect(pfds[j].fd) == 0) {
+			*rp_out = pfd_ai[j];
+			return pfds[j].fd;
+		}
+
+		close(pfds[j].fd);
+		(*n_active)--;
+		pfds[j] = pfds[*n_active];
+		pfd_ai[j] = pfd_ai[*n_active];
+	}
+
+	return -1;
 }
 
 #define USOCK_MAX_CANDIDATES 8
@@ -233,13 +257,7 @@ int usock_inet_timeout(int type, const char *host, const char *service,
 		goto free_addrinfo;
 	}
 
-	clock_gettime(CLOCK_MONOTONIC, &deadline);
-	deadline.tv_nsec += (timeout % 1000) * 1000000;
-	if (deadline.tv_nsec >= 1000000000) {
-		deadline.tv_sec++;
-		deadline.tv_nsec -= 1000000000;
-	}
-	deadline.tv_sec += timeout / 1000;
+	usock_set_deadline(&deadline, timeout);
 
 	n_candidates = usock_addr_interleave(result, candidates,
 					     USOCK_MAX_CANDIDATES);
@@ -264,23 +282,9 @@ int usock_inet_timeout(int type, const char *host, const char *service,
 		if (i < n_candidates - 1 && delay > USOCK_CONNECT_DELAY_MS)
 			delay = USOCK_CONNECT_DELAY_MS;
 
-		poll_restart(pfds, n_active, delay);
-
-		for (j = n_active - 1; j >= 0; j--) {
-			if (!(pfds[j].revents & POLLOUT))
-				continue;
-
-			if (usock_check_connect(pfds[j].fd) == 0) {
-				sock = pfds[j].fd;
-				rp = pfd_ai[j];
-				goto out;
-			}
-
-			close(pfds[j].fd);
-			n_active--;
-			pfds[j] = pfds[n_active];
-			pfd_ai[j] = pfd_ai[n_active];
-		}
+		sock = usock_poll_connect(pfds, pfd_ai, &n_active, delay, &rp);
+		if (sock >= 0)
+			goto out;
 	}
 
 	while (n_active > 0) {
@@ -288,23 +292,9 @@ int usock_inet_timeout(int type, const char *host, const char *service,
 		if (delay <= 0)
 			break;
 
-		poll_restart(pfds, n_active, delay);
-
-		for (j = n_active - 1; j >= 0; j--) {
-			if (!(pfds[j].revents & POLLOUT))
-				continue;
-
-			if (usock_check_connect(pfds[j].fd) == 0) {
-				sock = pfds[j].fd;
-				rp = pfd_ai[j];
-				goto out;
-			}
-
-			close(pfds[j].fd);
-			n_active--;
-			pfds[j] = pfds[n_active];
-			pfd_ai[j] = pfd_ai[n_active];
-		}
+		sock = usock_poll_connect(pfds, pfd_ai, &n_active, delay, &rp);
+		if (sock >= 0)
+			goto out;
 	}
 
 out:
