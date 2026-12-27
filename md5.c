@@ -308,11 +308,11 @@ void md5_end(void *resbuf, md5_ctx_t *ctx)
 	memset(ctx, 0, sizeof(*ctx));
 }
 
-int md5sum(const char *file, void *md5_buf)
+int64_t md5sum(const char *file, void *md5_buf)
 {
 	char buf[256];
 	md5_ctx_t ctx;
-	int ret = 0;
+	int64_t ret = 0;
 	FILE *f;
 
 	f = fopen(file, "r");
