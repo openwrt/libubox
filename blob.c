@@ -20,6 +20,9 @@
 
 #include "blob.h"
 
+/* largest padded attribute length which fits into the 24 bit length field */
+#define BLOB_BUF_MAX_LEN	(BLOB_ATTR_LEN_MASK & ~(BLOB_ATTR_ALIGN - 1))
+
 static bool
 blob_buffer_grow(struct blob_buf *buf, int minlen)
 {
@@ -32,6 +35,10 @@ blob_buffer_grow(struct blob_buf *buf, int minlen)
 	delta = ((minlen / 256) + 1) * 256;
 	if (buf->buflen < 0 || delta > INT_MAX - buf->buflen)
 		return false;
+
+	/* minlen fits, see blob_buf_grow(), but do not round up past the limit */
+	if (delta > BLOB_BUF_MAX_LEN - buf->buflen)
+		delta = BLOB_BUF_MAX_LEN - buf->buflen;
 
 	new = realloc(buf->buf, buf->buflen + delta);
 	if (new) {
@@ -70,7 +77,7 @@ blob_buf_grow(struct blob_buf *buf, int required)
 
 	if (required < 0 || buf->buflen < 0)
 		return false;
-	if (required > BLOB_ATTR_LEN_MASK - buf->buflen)
+	if (required > BLOB_BUF_MAX_LEN - buf->buflen)
 		return false;
 	if (!buf->grow || !buf->grow(buf, required))
 		return false;
