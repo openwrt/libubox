@@ -194,16 +194,24 @@ void *
 blob_nest_start(struct blob_buf *buf, int id)
 {
 	unsigned long offset = attr_to_offset(buf, buf->head);
-	buf->head = blob_new(buf, id, 0);
-	if (!buf->head)
+	struct blob_attr *head = blob_new(buf, id, 0);
+
+	if (!head)
 		return NULL;
+	buf->head = head;
 	return (void *) offset;
 }
 
 void
 blob_nest_end(struct blob_buf *buf, void *cookie)
 {
-	struct blob_attr *attr = offset_to_attr(buf, (unsigned long) cookie);
+	struct blob_attr *attr;
+
+	/* opening the nested attribute failed, buf->head is still its parent */
+	if (!cookie)
+		return;
+
+	attr = offset_to_attr(buf, (unsigned long) cookie);
 	blob_set_raw_len(attr, blob_pad_len(attr) + blob_len(buf->head));
 	buf->head = attr;
 }
